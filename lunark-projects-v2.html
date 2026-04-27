@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lunark Projects — System-Driven Property Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Epilogue:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* ─── TOKENS ─────────────────────────────────── */
+:root {
+  --teal:       #1F4F4F;
+  --teal-deep:  #163838;
+  --teal-mid:   #265858;
+  --teal-light: #2E6A6A;
+  --teal-pale:  #E8EFEF;
+  --teal-xpale: #F2F6F6;
+  --off-white:  #F5F5F3;
+  --warm-white: #FAFAF8;
+  --stone:      #E8E7E4;
+  --mist:       #D4D8D8;
+  --charcoal:   #2B2A29;
+  --ink:        #1A1A19;
+  --body:       #4A4A48;
+  --muted:      #7A7A78;
+  --line:       rgba(31,79,79,.12);
+  --line-dark:  rgba(31,79,79,.2);
+
+  --ff-display: 'Playfair Display', Georgia, serif;
+  --ff-body:    'Epilogue', sans-serif;
+
+  --ease:       cubic-bezier(0.25,0.46,0.45,0.94);
+  --ease-out:   cubic-bezier(0.16,1,0.3,1);
+}
+
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; font-size:16px; }
+body {
+  font-family: var(--ff-body);
+  background: var(--off-white);
+  color: var(--charcoal);
+  overflow-x: hidden;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { text-decoration:none; color:inherit; }
+img { max-width:100%; display:block; }
+button { cursor:pointer; font-family:var(--ff-body); }
+
+.container {
+  width:100%;
+  max-width:1240px;
+  margin:0 auto;
+  padding:0 48px;
+}
+
+/* ─── TYPE HELPERS ─────────────────────────────── */
+.eyebrow {
+  font-family: var(--ff-body);
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color: var(--teal);
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+}
+.eyebrow::before {
+  content:'';
+  width:28px;
+  height:1.5px;
+  background:var(--teal);
+  flex-shrink:0;
+}
+
+/* ─── ANIMATIONS ─────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(36px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity:0; }
+  to   { opacity:1; }
+}
+@keyframes slideRight {
+  from { transform:scaleX(0); }
+  to   { transform:scaleX(1); }
+}
+@keyframes ticker {
+  from { transform:translateX(0); }
+  to   { transform:translateX(-50%); }
+}
+@keyframes countUp {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.reveal {
+  opacity:0;
+  transform:translateY(32px);
+  transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
+}
+.reveal.visible {
+  opacity:1;
+  transform:translateY(0);
+}
+.reveal-delay-1 { transition-delay:0.1s; }
+.reveal-delay-2 { transition-delay:0.2s; }
+.reveal-delay-3 { transition-delay:0.3s; }
+.reveal-delay-4 { transition-delay:0.4s; }
+.reveal-delay-5 { transition-delay:0.5s; }
+
+/* ─── NAVBAR ─────────────────────────────────── */
+#nav {
+  position:fixed;
+  top:0; left:0; right:0;
+  z-index:900;
+  padding:20px 0;
+  transition: background 0.4s var(--ease), padding 0.4s var(--ease), box-shadow 0.4s;
+}
+#nav.scrolled {
+  background: rgba(245,245,243,0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding:14px 0;
+  box-shadow: 0 1px 0 var(--line-dark);
+}
+.nav-inner {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.nav-logo svg { height:28px; width:auto; }
+.nav-links {
+  display:flex;
+  align-items:center;
+  gap:36px;
+  list-style:none;
+}
+.nav-links a {
+  font-size:12px;
+  font-weight:500;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  color: var(--body);
+  transition:color 0.25s;
+}
+.nav-links a:hover { color:var(--teal); }
+.nav-cta {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 28px;
+  background: var(--teal);
+  color:#fff !important;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  border:none;
+  transition:background 0.3s;
+}
+.nav-cta:hover { background:var(--teal-deep) !important; color:#fff !important; }
+
+/* ─── HERO ───────────────────────────────────── */
+#hero {
+  min-height:100vh;
+  background: var(--teal);
+  position:relative;
+  display:flex;
+  align-items:center;
+  overflow:hidden;
+  padding-top:80px;
+}
+.hero-pattern {
+  position:absolute;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size:60px 60px;
+}
+.hero-glow {
+  position:absolute;
+  right:-200px;
+  top:50%;
+  transform:translateY(-50%);
+  width:800px;
+  height:800px;
+  background: radial-gradient(circle, rgba(255,255,255,0.04) 0%, transparent 70%);
+  pointer-events:none;
+}
+.hero-inner {
+  position:relative;
+  z-index:2;
+  display:grid;
+  grid-template-columns:1fr 420px;
+  gap:80px;
+  align-items:center;
+  width:100%;
+}
+.hero-tag {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.12);
+  padding:8px 18px;
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,0.7);
+  margin-bottom:36px;
+  animation: fadeIn 0.8s var(--ease) both;
+}
+.hero-tag-dot {
+  width:6px; height:6px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.5);
+}
+.hero-h1 {
+  font-family: var(--ff-display);
+  font-size: clamp(48px,5.5vw,84px);
+  font-weight:400;
+  color:#fff;
+  line-height:1.05;
+  margin-bottom:28px;
+  animation: fadeUp 0.9s var(--ease-out) 0.1s both;
+}
+.hero-h1 em {
+  font-style:italic;
+  color:rgba(255,255,255,0.65);
+}
+.hero-sub {
+  font-size:17px;
+  font-weight:300;
+  line-height:1.8;
+  color:rgba(255,255,255,0.6);
+  max-width:520px;
+  margin-bottom:48px;
+  animation: fadeUp 0.9s var(--ease-out) 0.2s both;
+}
+.hero-actions {
+  display:flex;
+  align-items:center;
+  gap:24px;
+  animation: fadeUp 0.9s var(--ease-out) 0.3s both;
+}
+.btn-white {
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  padding:16px 36px;
+  background:#fff;
+  color:var(--teal);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  border:none;
+  transition:background 0.3s, transform 0.3s;
+}
+.btn-white:hover {
+  background:var(--teal-pale);
+  transform:translateX(3px);
+}
+.btn-ghost-white {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,0.55);
+  border-bottom:1px solid rgba(255,255,255,0.2);
+  padding-bottom:2px;
+  transition:color 0.3s, border-color 0.3s;
+}
+.btn-ghost-white:hover {
+  color:rgba(255,255,255,0.9);
+  border-color:rgba(255,255,255,0.5);
+}
+.arrow-icon {
+  display:inline-flex;
+  align-items:center;
+  transition:transform 0.3s;
+}
+a:hover .arrow-icon, button:hover .arrow-icon { transform:translateX(4px); }
+
+/* Hero right panel */
+.hero-right {
+  animation: fadeUp 0.9s var(--ease-out) 0.35s both;
+}
+.hero-card {
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.1);
+  padding:36px;
+  backdrop-filter:blur(10px);
+}
+.hero-card-label {
+  font-size:9px;
+  font-weight:600;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,0.4);
+  margin-bottom:24px;
+}
+.hero-pillars {
+  display:flex;
+  flex-direction:column;
+  gap:0;
+}
+.hero-pillar {
+  display:flex;
+  align-items:flex-start;
+  gap:16px;
+  padding:18px 0;
+  border-bottom:1px solid rgba(255,255,255,0.07);
+}
+.hero-pillar:last-child { border-bottom:none; }
+.pillar-num {
+  font-family:var(--ff-display);
+  font-size:13px;
+  color:rgba(255,255,255,0.25);
+  margin-top:2px;
+  font-weight:400;
+  flex-shrink:0;
+  width:20px;
+}
+.pillar-text strong {
+  display:block;
+  font-size:13px;
+  font-weight:600;
+  color:rgba(255,255,255,0.9);
+  letter-spacing:0.3px;
+  margin-bottom:3px;
+}
+.pillar-text span {
+  font-size:12px;
+  color:rgba(255,255,255,0.4);
+  font-weight:300;
+}
+.hero-bottom {
+  display:flex;
+  align-items:center;
+  gap:0;
+  margin-top:72px;
+  border-top:1px solid rgba(255,255,255,0.1);
+  padding-top:36px;
+  animation: fadeIn 1s var(--ease) 0.5s both;
+}
+.hero-stat-item {
+  flex:1;
+  padding:0 32px;
+  border-right:1px solid rgba(255,255,255,0.1);
+}
+.hero-stat-item:first-child { padding-left:0; }
+.hero-stat-item:last-child { border-right:none; }
+.stat-num {
+  font-family:var(--ff-display);
+  font-size:42px;
+  font-weight:400;
+  color:#fff;
+  line-height:1;
+  margin-bottom:6px;
+}
+.stat-label {
+  font-size:11px;
+  font-weight:400;
+  color:rgba(255,255,255,0.4);
+  letter-spacing:0.5px;
+}
+
+/* ─── INTRO BAND ─────────────────────────────── */
+#intro {
+  background:var(--warm-white);
+  padding:100px 0;
+  border-bottom:1px solid var(--stone);
+}
+.intro-grid {
+  display:grid;
+  grid-template-columns:5fr 7fr;
+  gap:80px;
+  align-items:center;
+}
+.intro-h2 {
+  font-family:var(--ff-display);
+  font-size:clamp(36px,3.5vw,54px);
+  font-weight:400;
+  line-height:1.15;
+  color:var(--ink);
+}
+.intro-h2 em { font-style:italic; color:var(--teal); }
+.intro-right {}
+.intro-p {
+  font-size:16px;
+  font-weight:300;
+  line-height:1.9;
+  color:var(--body);
+  margin-bottom:28px;
+}
+.intro-signature {
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding-top:20px;
+  border-top:1px solid var(--line-dark);
+}
+.intro-sig-mark {
+  width:40px;
+  height:40px;
+  background:var(--teal);
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.intro-sig-mark svg { width:18px; height:18px; stroke:#fff; fill:none; stroke-width:2; }
+.intro-sig-text strong {
+  display:block;
+  font-size:13px;
+  font-weight:600;
+  color:var(--ink);
+}
+.intro-sig-text span {
+  font-size:11px;
+  color:var(--muted);
+  letter-spacing:0.5px;
+}
+
+/* ─── THREE STRENGTHS ─────────────────────────── */
+.strengths-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  background:var(--stone);
+  margin-top:0;
+}
+.strength-item {
+  background:var(--warm-white);
+  padding:48px 40px;
+  transition:background 0.3s;
+  position:relative;
+  overflow:hidden;
+}
+.strength-item::after {
+  content:'';
+  position:absolute;
+  bottom:0; left:0;
+  width:100%; height:2px;
+  background:var(--teal);
+  transform:scaleX(0);
+  transform-origin:left;
+  transition:transform 0.4s var(--ease);
+}
+.strength-item:hover { background:var(--teal-xpale); }
+.strength-item:hover::after { transform:scaleX(1); }
+.strength-icon {
+  width:44px;
+  height:44px;
+  border:1.5px solid var(--line-dark);
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-bottom:24px;
+  transition:border-color 0.3s, background 0.3s;
+}
+.strength-item:hover .strength-icon {
+  border-color:var(--teal);
+  background:rgba(31,79,79,0.08);
+}
+.strength-icon svg { width:20px; height:20px; stroke:var(--teal); fill:none; stroke-width:1.5; }
+.strength-h3 {
+  font-family:var(--ff-display);
+  font-size:22px;
+  font-weight:400;
+  color:var(--ink);
+  margin-bottom:12px;
+}
+.strength-p {
+  font-size:14px;
+  font-weight:300;
+  line-height:1.8;
+  color:var(--body);
+}
+
+/* ─── STATS SECTION ──────────────────────────── */
+#stats {
+  background:var(--teal);
+  padding:100px 0;
+  position:relative;
+  overflow:hidden;
+}
+.stats-bg-pattern {
+  position:absolute;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size:80px 80px;
+}
+.stats-inner {
+  position:relative;
+  z-index:2;
+}
+.stats-header {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:60px;
+  align-items:center;
+  margin-bottom:72px;
+}
+.stats-h2 {
+  font-family:var(--ff-display);
+  font-size:clamp(36px,3.5vw,54px);
+  font-weight:400;
+  color:#fff;
+  line-height:1.15;
+}
+.stats-h2 em { font-style:italic; color:rgba(255,255,255,0.5); }
+.stats-desc {
+  font-size:15px;
+  font-weight:300;
+  line-height:1.85;
+  color:rgba(255,255,255,0.55);
+}
+.stats-grid {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1px;
+  background:rgba(255,255,255,0.08);
+}
+.stat-box {
+  background:rgba(255,255,255,0.04);
+  padding:48px 36px;
+  border:1px solid rgba(255,255,255,0);
+  transition:background 0.3s;
+}
+.stat-box:hover { background:rgba(255,255,255,0.07); }
+.stat-box-num {
+  font-family:var(--ff-display);
+  font-size:clamp(44px,4.5vw,68px);
+  font-weight:400;
+  color:#fff;
+  line-height:1;
+  margin-bottom:10px;
+}
+.stat-box-label {
+  font-size:12px;
+  font-weight:400;
+  color:rgba(255,255,255,0.45);
+  letter-spacing:0.5px;
+  line-height:1.5;
+}
+.stat-box-desc {
+  font-size:12px;
+  color:rgba(255,255,255,0.25);
+  margin-top:8px;
+  font-weight:300;
+}
+
+/* ─── SERVICES ───────────────────────────────── */
+#services {
+  padding:120px 0;
+  background:var(--off-white);
+}
+.services-header {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:60px;
+  align-items:end;
+  margin-bottom:80px;
+}
+.services-h2 {
+  font-family:var(--ff-display);
+  font-size:clamp(40px,4vw,62px);
+  font-weight:400;
+  line-height:1.1;
+  color:var(--ink);
+}
+.services-h2 em { font-style:italic; color:var(--teal); }
+.services-desc {
+  font-size:15px;
+  font-weight:300;
+  line-height:1.85;
+  color:var(--body);
+  padding-top:12px;
+}
+.services-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:2px;
+  background:var(--stone);
+}
+.service-card {
+  background:var(--warm-white);
+  padding:60px 52px;
+  position:relative;
+  overflow:hidden;
+  transition:background 0.35s;
+}
+.service-card:hover { background:var(--teal-xpale); }
+.service-card-num {
+  font-family:var(--ff-display);
+  font-size:72px;
+  font-weight:400;
+  color:rgba(31,79,79,0.06);
+  position:absolute;
+  top:24px; right:36px;
+  line-height:1;
+  font-style:italic;
+  transition:color 0.4s;
+}
+.service-card:hover .service-card-num { color:rgba(31,79,79,0.1); }
+.service-card-icon {
+  width:52px;
+  height:52px;
+  border:1.5px solid var(--line-dark);
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-bottom:32px;
+  transition:border-color 0.3s, background 0.3s;
+}
+.service-card:hover .service-card-icon {
+  border-color:var(--teal);
+  background:rgba(31,79,79,0.08);
+}
+.service-card-icon svg { width:22px; height:22px; stroke:var(--teal); fill:none; stroke-width:1.5; }
+.service-card-title {
+  font-family:var(--ff-display);
+  font-size:28px;
+  font-weight:400;
+  color:var(--ink);
+  margin-bottom:8px;
+  line-height:1.2;
+}
+.service-card-tag {
+  display:inline-block;
+  font-size:9px;
+  font-weight:600;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:var(--teal);
+  margin-bottom:20px;
+}
+.service-section {
+  margin-bottom:20px;
+}
+.service-section-label {
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:var(--teal);
+  margin-bottom:8px;
+  opacity:0.7;
+}
+.service-section-text {
+  font-size:14px;
+  font-weight:300;
+  line-height:1.8;
+  color:var(--body);
+}
+.service-divider {
+  width:100%;
+  height:1px;
+  background:var(--line-dark);
+  margin:20px 0;
+}
+.service-outcome {
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:16px 20px;
+  background:rgba(31,79,79,0.05);
+  border-left:2px solid var(--teal);
+}
+.service-outcome-icon { flex-shrink:0; margin-top:2px; }
+.service-outcome-icon svg { width:14px; height:14px; stroke:var(--teal); fill:none; stroke-width:2; }
+.service-outcome-text {
+  font-size:13px;
+  font-weight:400;
+  color:var(--teal-deep);
+  line-height:1.6;
+}
+
+/* ─── CASE STUDIES ───────────────────────────── */
+#cases {
+  padding:120px 0;
+  background:var(--charcoal);
+}
+.cases-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  margin-bottom:72px;
+}
+.cases-h2 {
+  font-family:var(--ff-display);
+  font-size:clamp(40px,4vw,62px);
+  font-weight:400;
+  line-height:1.1;
+  color:#fff;
+}
+.cases-h2 em { font-style:italic; color:rgba(255,255,255,0.4); }
+.cases-sub {
+  font-size:14px;
+  font-weight:300;
+  color:rgba(255,255,255,0.45);
+  max-width:280px;
+  text-align:right;
+  line-height:1.7;
+}
+.cases-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:2px;
+  background:rgba(255,255,255,0.06);
+  margin-bottom:2px;
+}
+.case-card {
+  background:rgba(255,255,255,0.03);
+  overflow:hidden;
+  transition:background 0.35s;
+}
+.case-card:hover { background:rgba(255,255,255,0.06); }
+.case-img {
+  width:100%;
+  height:260px;
+  object-fit:cover;
+  filter:grayscale(30%) brightness(0.7) contrast(1.1);
+  transition:filter 0.4s, transform 0.5s var(--ease);
+  display:block;
+}
+.case-card:hover .case-img {
+  filter:grayscale(10%) brightness(0.8);
+  transform:scale(1.03);
+}
+.case-img-wrap { overflow:hidden; position:relative; }
+.case-img-label {
+  position:absolute;
+  top:20px; left:20px;
+  background:var(--teal);
+  color:#fff;
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  padding:6px 14px;
+}
+.case-body { padding:40px 40px 44px; }
+.case-client {
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,0.35);
+  margin-bottom:12px;
+}
+.case-title {
+  font-family:var(--ff-display);
+  font-size:24px;
+  font-weight:400;
+  color:#fff;
+  margin-bottom:20px;
+  line-height:1.3;
+}
+.case-flow {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:16px;
+  margin-bottom:24px;
+}
+.case-flow-item {}
+.case-flow-label {
+  font-size:8px;
+  font-weight:700;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,0.3);
+  margin-bottom:6px;
+}
+.case-flow-text {
+  font-size:13px;
+  font-weight:300;
+  color:rgba(255,255,255,0.6);
+  line-height:1.6;
+}
+.case-result {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-top:20px;
+  border-top:1px solid rgba(255,255,255,0.07);
+  font-size:13px;
+  font-weight:500;
+  color:rgba(255,255,255,0.75);
+}
+.case-result svg { width:16px; height:16px; stroke:var(--teal-light); fill:none; stroke-width:2; flex-shrink:0; }
+
+/* Testimonials */
+.testimonials-row {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:2px;
+  background:rgba(255,255,255,0.06);
+}
+.testi-box {
+  background:rgba(255,255,255,0.03);
+  padding:44px 40px;
+  transition:background 0.3s;
+}
+.testi-box:hover { background:rgba(255,255,255,0.06); }
+.testi-quote-mark {
+  font-family:var(--ff-display);
+  font-size:64px;
+  line-height:0.6;
+  color:rgba(31,79,79,0.5);
+  margin-bottom:20px;
+  font-style:italic;
+}
+.testi-body {
+  font-family:var(--ff-display);
+  font-style:italic;
+  font-size:17px;
+  line-height:1.7;
+  color:rgba(255,255,255,0.7);
+  margin-bottom:28px;
+}
+.testi-divider { width:32px; height:1.5px; background:var(--teal-light); margin-bottom:18px; }
+.testi-name { font-size:12px; font-weight:600; color:#fff; letter-spacing:0.5px; }
+.testi-role { font-size:11px; color:rgba(255,255,255,0.35); margin-top:4px; }
+.testi-stars { margin-bottom:8px; color:var(--teal-light); font-size:12px; letter-spacing:2px; }
+
+/* ─── WHY LUNARK ──────────────────────────────── */
+#why {
+  padding:120px 0;
+  background:var(--warm-white);
+  position:relative;
+  overflow:hidden;
+}
+.why-bg-num {
+  position:absolute;
+  right:-40px;
+  top:50%;
+  transform:translateY(-50%);
+  font-family:var(--ff-display);
+  font-size:400px;
+  font-weight:400;
+  font-style:italic;
+  color:rgba(31,79,79,0.03);
+  line-height:1;
+  pointer-events:none;
+  user-select:none;
+}
+.why-grid {
+  display:grid;
+  grid-template-columns:5fr 7fr;
+  gap:100px;
+  align-items:start;
+  position:relative;
+  z-index:2;
+}
+.why-left { position:sticky; top:120px; }
+.why-h2 {
+  font-family:var(--ff-display);
+  font-size:clamp(40px,4vw,62px);
+  font-weight:400;
+  line-height:1.1;
+  color:var(--ink);
+  margin:16px 0 24px;
+}
+.why-h2 em { font-style:italic; color:var(--teal); }
+.why-lead {
+  font-size:16px;
+  font-weight:300;
+  line-height:1.85;
+  color:var(--body);
+  margin-bottom:44px;
+}
+.why-badge {
+  display:inline-flex;
+  align-items:center;
+  gap:14px;
+  padding:16px 24px;
+  background:var(--teal);
+  color:#fff;
+}
+.why-badge-num {
+  font-family:var(--ff-display);
+  font-size:28px;
+  font-weight:400;
+}
+.why-badge-text {
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:0.5px;
+  line-height:1.4;
+}
+.why-right { display:flex; flex-direction:column; gap:0; }
+.why-item {
+  display:flex;
+  gap:28px;
+  padding:40px 0;
+  border-bottom:1px solid var(--line-dark);
+  align-items:flex-start;
+  transition:background 0.3s;
+}
+.why-item:first-child { border-top:1px solid var(--line-dark); }
+.why-item-icon {
+  width:46px;
+  height:46px;
+  background:var(--teal-xpale);
+  border:1.5px solid var(--line-dark);
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  margin-top:3px;
+  transition:background 0.3s, border-color 0.3s;
+}
+.why-item:hover .why-item-icon {
+  background:rgba(31,79,79,0.1);
+  border-color:var(--teal);
+}
+.why-item-icon svg { width:20px; height:20px; stroke:var(--teal); fill:none; stroke-width:1.5; }
+.why-item-body {}
+.why-item-title {
+  font-family:var(--ff-display);
+  font-size:24px;
+  font-weight:400;
+  color:var(--ink);
+  margin-bottom:8px;
+}
+.why-item-p {
+  font-size:14px;
+  font-weight:300;
+  line-height:1.8;
+  color:var(--body);
+}
+
+/* ─── STORY ──────────────────────────────────── */
+#story {
+  padding:120px 0;
+  background:var(--off-white);
+  border-top:1px solid var(--stone);
+}
+.story-grid {
+  display:grid;
+  grid-template-columns:5fr 7fr;
+  gap:100px;
+  align-items:start;
+}
+.story-left {}
+.story-h2 {
+  font-family:var(--ff-display);
+  font-size:clamp(40px,4vw,62px);
+  font-weight:400;
+  line-height:1.1;
+  color:var(--ink);
+  margin:16px 0 32px;
+}
+.story-h2 em { font-style:italic; color:var(--teal); }
+.story-img-wrap {
+  position:relative;
+  margin-top:48px;
+}
+.story-img {
+  width:100%;
+  aspect-ratio:4/5;
+  object-fit:cover;
+  filter:grayscale(15%) contrast(1.05);
+  opacity:0.9;
+}
+.story-img-tag {
+  position:absolute;
+  bottom:0; right:0;
+  background:var(--teal);
+  color:#fff;
+  padding:20px 24px;
+}
+.story-img-tag strong {
+  font-family:var(--ff-display);
+  font-size:28px;
+  display:block;
+  font-weight:400;
+}
+.story-img-tag span { font-size:10px; letter-spacing:2px; text-transform:uppercase; opacity:0.7; }
+.story-right {}
+.story-text {
+  font-size:17px;
+  font-weight:300;
+  line-height:2;
+  color:var(--body);
+  margin-bottom:24px;
+}
+.story-text strong { font-weight:600; color:var(--ink); }
+.story-vision {
+  margin-top:52px;
+  padding:40px;
+  background:var(--teal);
+  position:relative;
+  overflow:hidden;
+}
+.story-vision::before {
+  content:'';
+  position:absolute;
+  top:-40px; right:-40px;
+  width:180px; height:180px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.04);
+}
+.story-vision-label {
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:4px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,0.5);
+  margin-bottom:16px;
+}
+.story-vision-text {
+  font-family:var(--ff-display);
+  font-style:italic;
+  font-size:clamp(18px,2vw,24px);
+  font-weight:400;
+  color:#fff;
+  line-height:1.6;
+}
+
+/* ─── CTA SECTION ────────────────────────────── */
+#cta {
+  padding:120px 0;
+  background:var(--teal-deep);
+  position:relative;
+  overflow:hidden;
+}
+.cta-pattern {
+  position:absolute;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size:60px 60px;
+}
+.cta-inner {
+  position:relative;
+  z-index:2;
+  display:grid;
+  grid-template-columns:1fr 480px;
+  gap:80px;
+  align-items:start;
+}
+.cta-left {}
+.cta-h2 {
+  font-family:var(--ff-display);
+  font-size:clamp(40px,4vw,64px);
+  font-weight:400;
+  line-height:1.08;
+  color:#fff;
+  margin:16px 0 24px;
+}
+.cta-h2 em { font-style:italic; color:rgba(255,255,255,0.45); }
+.cta-p {
+  font-size:16px;
+  font-weight:300;
+  line-height:1.85;
+  color:rgba(255,255,255,0.55);
+  max-width:440px;
+  margin-bottom:44px;
+}
+.cta-contact-list { display:flex; flex-direction:column; gap:16px; }
+.cta-contact-item {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  font-size:14px;
+  color:rgba(255,255,255,0.55);
+  font-weight:300;
+}
+.cta-contact-item svg { width:16px; height:16px; stroke:rgba(255,255,255,0.4); fill:none; stroke-width:1.5; flex-shrink:0; }
+
+/* Form */
+.cta-form {}
+.form-group {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin-bottom:18px;
+}
+.form-label {
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,0.4);
+}
+.form-input {
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.1);
+  color:#fff;
+  padding:15px 18px;
+  font-size:14px;
+  font-family:var(--ff-body);
+  font-weight:300;
+  outline:none;
+  width:100%;
+  transition:border-color 0.3s, background 0.3s;
+}
+.form-input:focus {
+  border-color:rgba(255,255,255,0.35);
+  background:rgba(255,255,255,0.07);
+}
+.form-input::placeholder { color:rgba(255,255,255,0.2); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+select.form-input option { background:var(--teal-deep); }
+.form-submit {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  width:100%;
+  padding:18px 36px;
+  background:#fff;
+  color:var(--teal-deep);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:2.5px;
+  text-transform:uppercase;
+  border:none;
+  cursor:pointer;
+  margin-top:8px;
+  transition:background 0.3s;
+}
+.form-submit:hover { background:var(--teal-pale); }
+
+/* ─── FOOTER ──────────────────────────────────── */
+footer {
+  background:var(--ink);
+  padding:80px 0 36px;
+}
+.footer-top {
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr 1fr;
+  gap:60px;
+  padding-bottom:60px;
+  border-bottom:1px solid rgba(255,255,255,0.07);
+  margin-bottom:36px;
+}
+.footer-logo { margin-bottom:20px; }
+.footer-logo svg { height:24px; width:auto; }
+.footer-brand-text {
+  font-size:13px;
+  font-weight:300;
+  line-height:1.8;
+  color:rgba(255,255,255,0.35);
+  margin-bottom:28px;
+  max-width:260px;
+}
+.footer-socials { display:flex; gap:12px; }
+.footer-social {
+  width:34px; height:34px;
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:11px;
+  font-weight:600;
+  color:rgba(255,255,255,0.35);
+  transition:border-color 0.3s, color 0.3s;
+}
+.footer-social:hover { border-color:var(--teal-light); color:var(--teal-light); }
+.footer-col-title {
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,0.35);
+  margin-bottom:24px;
+}
+.footer-col-links { list-style:none; display:flex; flex-direction:column; gap:12px; }
+.footer-col-links a {
+  font-size:13px;
+  font-weight:300;
+  color:rgba(255,255,255,0.45);
+  transition:color 0.3s;
+}
+.footer-col-links a:hover { color:rgba(255,255,255,0.8); }
+.footer-bottom {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:11px;
+  color:rgba(255,255,255,0.2);
+}
+
+/* ─── TICKER ──────────────────────────────────── */
+.ticker-strip {
+  background:var(--teal-deep);
+  padding:16px 0;
+  overflow:hidden;
+}
+.ticker-track {
+  display:flex;
+  white-space:nowrap;
+  animation:ticker 30s linear infinite;
+  width:max-content;
+}
+.ticker-item {
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:rgba(255,255,255,0.45);
+  padding:0 48px;
+  display:inline-flex;
+  align-items:center;
+  gap:24px;
+}
+.ticker-dot { width:4px; height:4px; border-radius:50%; background:var(--teal-light); }
+
+/* ─── MISC ────────────────────────────────────── */
+.teal-line {
+  width:100%;
+  height:1px;
+  background:var(--line-dark);
+}
+</style>
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav id="nav">
+  <div class="container">
+    <div class="nav-inner">
+
+      <!-- Logo (horizontal SVG) -->
+      <a href="#" class="nav-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="180" height="64" version="1.1"
+          style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd"
+          viewBox="0 0 5600 2000"
+          xmlns:xlink="http://www.w3.org/1999/xlink">
+          <defs>
+            <style type="text/css">
+              .nstr0 {stroke:#FEFEFE;stroke-width:46.79;stroke-linecap:round;stroke-miterlimit:22.9256}
+              .nfil0 {fill:none}
+              .nfil1 {fill:#21494C}
+              .nfil2 {fill:#2B2A29;fill-rule:nonzero}
+            </style>
+            <clipPath id="nc0">
+              <path d="M81.02 153.4l1500.55 0 0 957.98c0,412.65 -337.62,750.27 -750.27,750.27l-0.01 0c-412.65,0 -750.27,-337.62 -750.27,-750.27l0 -957.98z"/>
+            </clipPath>
+          </defs>
+          <g>
+            <rect class="nfil0" x="-2.47" y="7.53" width="5600" height="2000"/>
+            <g>
+              <path class="nfil1" d="M81.02 153.4l1500.55 0 0 957.98c0,412.65 -337.62,750.27 -750.27,750.27l-0.01 0c-412.65,0 -750.27,-337.62 -750.27,-750.27l0 -957.98z"/>
+              <g style="clip-path:url(#nc0)">
+                <polyline class="nfil0 nstr0" points="9.65,1135 830.73,491.49 1652.95,1134.28"/>
+                <polygon class="nfil0 nstr0" points="574.56,1033.85 574.56,1983.33 1086.3,1983.33 1088.04,1033.54 831.57,832.42"/>
+              </g>
+              <path class="nfil2" d="M1949.1 560.51l0.65 417.96 -90.92 0 -0.32 -417.96 90.59 0zm-41.86 417.96l0 -74.89 267.19 0.65 0.33 74.24 -267.52 0z"/>
+              <path class="nfil2" d="M2616.96 989.26c-66.5,0 -115.77,-15.8 -147.82,-47.42 -32.05,-31.61 -48.08,-78.16 -48.08,-139.64l0 -241.69 90.92 0 0 242.34c0,35.97 8.39,63.34 25.18,82.2 16.79,18.85 43.39,28.34 79.8,28.34 36.41,0 63.01,-9.49 79.69,-28.34 16.57,-18.86 24.96,-46.23 24.96,-82.2l0 -242.34 90.92 0 0 241.69c0,61.48 -15.92,108.03 -47.53,139.64 -31.83,31.62 -81.11,47.42 -148.04,47.42z"/>
+              <polygon class="nfil2" points="3107.23,560.51 3236.08,560.51 3409.09,883.63 3413.99,883.3 3410.72,715.53 3411.05,560.51 3499.35,560.51 3499.02,978.47 3375.07,978.47 3197.49,648.49 3192.59,648.81 3196.18,823.78 3195.53,978.47 3107.23,978.47"/>
+              <path class="nfil2" d="M3853.25 978.47l-92.88 0 155.02 -417.96 136.05 0 154.03 417.96 -92.88 0 -124.6 -359.74 -9.15 0 -125.59 359.74zm242.67 -106.29l-226.32 0 0 -71.29 226.32 0 0 71.29z"/>
+              <path class="nfil2" d="M4847.17 978.47l-95.17 0 -10.46 -71.95c-2.62,-16.57 -6.54,-30.2 -11.77,-41.1 -5.24,-10.79 -13.09,-18.86 -23.66,-24.2 -10.58,-5.34 -25.29,-7.96 -44.04,-7.96l-133.11 -0.32 0 -68.68 143.57 -0.33c26.17,0 45.03,-5.56 56.58,-16.9 11.56,-11.22 17.33,-26.81 17.33,-46.87l0 -5.56c0,-20.06 -5.66,-35.43 -17.11,-46.11 -11.45,-10.69 -30.42,-16.03 -56.8,-16.03l-143.89 0 0 -71.95 155.34 0c53.42,0 92.33,10.14 116.97,30.2 24.42,20.28 36.74,48.95 36.74,86.23l0 6.54c0,28.34 -7.41,50.58 -22.02,66.83 -14.83,16.35 -37.72,26.05 -68.9,29.32l0 12.43 -26.16 -12.43c26.6,1.53 47.2,6.76 61.81,15.7 14.61,8.94 25.51,21.47 32.92,37.39 7.2,16.02 12.97,35.97 17.12,59.74l14.71 86.01zm-291.39 0l-89.28 0 0 -417.96 88.95 0 0 229.91 0.33 33.03 0 155.02z"/>
+              <path class="nfil2" d="M5514.05 978.47l-111.52 0 -158.62 -183.8 -39.57 0 0 -59.52 39.9 0 156.98 -174.64 107.92 0 -190.99 210.94 -0.33 -20.6 196.23 227.62zm-301.86 0l-90.59 0 0 -417.96 90.59 0 0 417.96z"/>
+              <path class="nfil2" d="M2570.74 1374.42l-82.99 0 0 -42.45 80.7 0c15.42,0 26.71,-3.32 33.78,-9.95 7.08,-6.62 10.58,-16.19 10.58,-28.68l0 -8.41c0,-12.75 -3.5,-22.44 -10.51,-29 -7.02,-6.51 -18.23,-9.82 -33.66,-9.82l-81.27 0 0 -42.26 83.37 0c32.77,0 56.86,7.01 72.29,21.04 15.42,14.02 23.13,33.78 23.13,59.27l0 9.95c0,25.37 -7.71,45.12 -23.13,59.15 -15.43,14.08 -39.52,21.16 -72.29,21.16zm-67.88 73.81l-52.2 0 0 -244.38 52.2 0 0 140.55 0 22.94 0 80.89z"/>
+              <path class="nfil2" d="M3021.42 1448.23l-55.65 0 -6.12 -42.07c-1.53,-9.69 -3.82,-17.65 -6.88,-24.03 -3.06,-6.31 -7.65,-11.03 -13.83,-14.15 -6.18,-3.12 -14.79,-4.65 -25.75,-4.65l-77.83 -0.19 0 -40.16 83.95 -0.19c15.29,0 26.32,-3.25 33.08,-9.88 6.75,-6.57 10.13,-15.68 10.13,-27.41l0 -3.25c0,-11.73 -3.31,-20.71 -10,-26.96 -6.7,-6.25 -17.79,-9.37 -33.21,-9.37l-84.14 0 0 -42.07 90.83 0c31.23,0 53.99,5.93 68.39,17.66 14.28,11.85 21.48,28.62 21.48,50.42l0 3.82c0,16.57 -4.33,29.57 -12.87,39.07 -8.67,9.56 -22.06,15.24 -40.29,17.15l0 7.26 -15.29 -7.26c15.55,0.89 27.6,3.95 36.14,9.18 8.54,5.22 14.91,12.55 19.25,21.86 4.2,9.37 7.58,21.03 10,34.93l8.61 50.29zm-170.38 0l-52.2 0 0 -244.38 52.01 0 0 134.43 0.19 19.31 0 90.64z"/>
+              <path class="nfil2" d="M3265.19 1454.54c-40.41,0 -71.07,-10.01 -92.04,-29.96 -20.97,-19.88 -31.49,-48.31 -31.49,-85.15l0 -26.39c0,-36.72 10.52,-65.14 31.55,-85.22 21.04,-20.02 51.7,-30.09 91.98,-30.09 40.29,0 70.88,10.07 91.91,30.09 20.91,20.08 31.43,48.5 31.43,85.22l0 26.39c0,36.84 -10.52,65.27 -31.43,85.15 -21.03,19.95 -51.62,29.96 -91.91,29.96zm0 -43.6c22.69,0 39.78,-6.18 51.25,-18.55 11.47,-12.36 17.21,-29.57 17.21,-51.63l0 -28.87c0,-22.31 -5.74,-39.71 -17.21,-52.14 -11.47,-12.36 -28.56,-18.61 -51.25,-18.61 -22.82,0 -39.96,6.25 -51.44,18.61 -11.47,12.43 -17.21,29.83 -17.21,52.14l0 28.87c0,22.06 5.74,39.27 17.21,51.63 11.48,12.37 28.62,18.55 51.44,18.55z"/>
+              <path class="nfil2" d="M3562.7 1451.86c-9.56,0 -19.06,-0.83 -28.49,-2.36 -9.43,-1.59 -18.04,-3.88 -25.81,-6.82l-4.4 -45.51c7.65,2.94 15.55,5.17 23.65,6.76 8.09,1.59 16.38,2.42 24.92,2.42 17.85,0 30.21,-3.95 37.03,-11.85 6.76,-7.91 10.2,-20.21 10.2,-36.91l0 -153.74 53.16 0 0 157.37c0,30.09 -6.95,52.72 -20.84,67.89 -13.9,15.17 -37.04,22.75 -69.42,22.75z"/>
+              <path class="nfil2" d="M3850.08 1448.23l-52.01 0 -0.19 -244.38 51.82 0 0.38 244.38zm144.37 0l-188.54 0 0.19 -42.83 188.54 -0.19 -0.19 43.02zm-5.73 -103.26l-162.16 0 0 -41.49 162.16 0 0 41.49zm3.63 -98.29l-186.44 0 0 -42.83 186.44 0 0 42.83z"/>
+              <path class="nfil2" d="M4242.05 1454.35c-40.54,0 -70.94,-10.14 -91.28,-30.34 -20.33,-20.14 -30.53,-48.7 -30.53,-85.54l0 -25.81c0,-36.34 10.14,-64.57 30.34,-84.72 20.21,-20.14 50.23,-30.21 90.13,-30.21 11.73,0 22.44,0.89 32.13,2.68 9.69,1.78 18.48,4.14 26.39,7.07 7.9,2.94 14.78,6.12 20.65,9.57l4.4 45.89c-9.69,-5.48 -20.72,-10.26 -32.96,-14.28 -12.3,-3.95 -26.64,-5.99 -42.96,-5.99 -24.35,0 -42.64,6.25 -54.75,18.61 -12.18,12.43 -18.3,29.77 -18.3,51.95l0 24.09c0,22.31 6.19,39.71 18.49,52.27 12.24,12.56 31.36,18.87 57.24,18.87 15.55,0 29.57,-2.04 42.07,-6.06 12.49,-3.95 23.58,-8.8 33.27,-14.4l-4.21 46.84c-5.86,3.32 -12.81,6.51 -20.71,9.44 -7.97,2.99 -16.96,5.48 -26.9,7.33 -9.95,1.85 -20.78,2.74 -32.51,2.74z"/>
+              <path class="nfil2" d="M4581.63 1448.23l-52.97 0 0 -230.61 53.16 0.38 -0.19 230.23zm85.1 -201.55l-223.35 0.39 0.38 -43.22 222.97 0 0 42.83z"/>
+              <path class="nfil2" d="M4886.79 1453.78c-13.89,0 -26.83,-0.96 -38.81,-2.94 -11.99,-1.97 -22.82,-4.52 -32.51,-7.52 -9.69,-2.93 -18.04,-5.99 -25.05,-9.05l-5.17 -49.53c12.24,6 26.97,11.48 44.18,16.45 17.21,4.97 35.56,7.46 55.07,7.46 19.76,0 33.97,-2.36 42.64,-7.08 8.67,-4.71 13,-12.11 13,-22.18l0 -1.34c0,-6.75 -1.85,-12.24 -5.54,-16.38 -3.7,-4.14 -10.01,-7.58 -19,-10.32 -8.98,-2.68 -21.35,-5.36 -37.03,-7.91 -22.05,-3.57 -40.03,-8.22 -53.92,-13.96 -13.9,-5.73 -24.1,-13.45 -30.6,-23.07 -6.5,-9.63 -9.75,-22.06 -9.75,-37.35l0 -1.72c0,-22.44 8.35,-39.52 24.98,-51.25 16.58,-11.73 41.56,-17.59 74.84,-17.59 21.41,0 39.77,1.85 55.07,5.54 15.29,3.7 28.17,7.91 38.62,12.62l5.36 45.7c-12.24,-5.86 -26.2,-10.77 -41.75,-14.66 -15.62,-3.82 -32.51,-5.8 -50.61,-5.8 -13.39,0 -23.9,1.09 -31.43,3.13 -7.58,2.16 -12.93,5.22 -16.06,9.18 -3.12,4.01 -4.71,8.86 -4.71,14.46l0 0.39c0,5.86 1.59,10.83 4.78,14.91 3.18,4.08 9.24,7.59 18.1,10.58 8.79,3 21.73,5.99 38.69,8.93 21.67,3.57 39.52,7.96 53.48,13.19 13.89,5.23 24.22,12.56 30.97,21.86 6.63,9.37 10.01,22.18 10.01,38.37l0 2.3c0,25.11 -8.92,43.85 -26.64,56.09 -17.79,12.3 -44.88,18.49 -81.21,18.49z"/>
+            </g>
+          </g>
+        </svg>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#services">Services</a></li>
+        <li><a href="#cases">Case Studies</a></li>
+        <li><a href="#why">Why Lunark</a></li>
+        <li><a href="#story">Our Story</a></li>
+        <li><a href="#cta" class="nav-cta">Start a Conversation</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<section id="hero">
+  <div class="hero-pattern"></div>
+  <div class="hero-glow"></div>
+  <div class="container" style="padding-top:80px;padding-bottom:80px;">
+    <div class="hero-inner">
+      <div class="hero-left">
+        <div class="hero-tag">
+          <span class="hero-tag-dot"></span>
+          Property Management — Redefined
+        </div>
+        <h1 class="hero-h1">
+          Systems that Run.<br/>
+          Teams that Deliver.<br/>
+          <em>Clarity, Always.</em>
+        </h1>
+        <p class="hero-sub">
+          Lunark Projects replaces reactive management with engineered systems — built for accountability, designed for scale, and measured by outcomes you can see.
+        </p>
+        <div class="hero-actions">
+          <a href="#cta" class="btn-white">
+            Start a Conversation
+            <span class="arrow-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+          </a>
+          <a href="#services" class="btn-ghost-white">Explore Services</a>
+        </div>
+
+        <div class="hero-bottom">
+          <div class="hero-stat-item">
+            <div class="stat-num">80+</div>
+            <div class="stat-label">Projects Managed</div>
+          </div>
+          <div class="hero-stat-item">
+            <div class="stat-num">94%</div>
+            <div class="stat-label">Client Retention Rate</div>
+          </div>
+          <div class="hero-stat-item">
+            <div class="stat-num">5</div>
+            <div class="stat-label">Industry Sectors</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="hero-card">
+          <div class="hero-card-label">Core Operating Pillars</div>
+          <div class="hero-pillars">
+            <div class="hero-pillar">
+              <span class="pillar-num">01</span>
+              <div class="pillar-text">
+                <strong>Operational Structure</strong>
+                <span>SOPs, workflows, and escalation protocols that don't depend on individuals</span>
+              </div>
+            </div>
+            <div class="hero-pillar">
+              <span class="pillar-num">02</span>
+              <div class="pillar-text">
+                <strong>Vendor Accountability</strong>
+                <span>Scorecard-driven vendor management with documented performance cycles</span>
+              </div>
+            </div>
+            <div class="hero-pillar">
+              <span class="pillar-num">03</span>
+              <div class="pillar-text">
+                <strong>Financial Transparency</strong>
+                <span>Live dashboards, monthly audits, and zero-ambiguity reporting</span>
+              </div>
+            </div>
+            <div class="hero-pillar">
+              <span class="pillar-num">04</span>
+              <div class="pillar-text">
+                <strong>System Optimization</strong>
+                <span>Continuous process improvement embedded into every operation</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TICKER ===== -->
+<div class="ticker-strip">
+  <div class="ticker-track">
+    <span class="ticker-item"><span class="ticker-dot"></span>Operations Management</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Vendor Coordination</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Financial Oversight</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Process Design</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Compliance Frameworks</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Preventive Maintenance</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Data-Driven Reporting</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Township Management</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Operations Management</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Vendor Coordination</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Financial Oversight</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Process Design</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Compliance Frameworks</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Preventive Maintenance</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Data-Driven Reporting</span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Township Management</span>
+  </div>
+</div>
+
+<!-- ===== INTRO ===== -->
+<section id="intro">
+  <div class="container">
+    <div class="intro-grid">
+      <div class="reveal">
+        <span class="eyebrow">Who We Are</span>
+        <h2 class="intro-h2" style="margin-top:16px;">
+          Management built on<br/><em>discipline,</em><br/>not dependency.
+        </h2>
+      </div>
+      <div class="reveal reveal-delay-1">
+        <p class="intro-p">
+          Most property management fails not because of bad people — but because of bad systems. Reactive workflows, undocumented decisions, unaccountable vendors, and no visibility into where money goes.
+        </p>
+        <p class="intro-p">
+          Lunark Projects was built to fix this. We engineer the systems, install the accountability, and give you a living operation — one that runs with or without us in the room.
+        </p>
+        <div class="intro-signature">
+          <div class="intro-sig-mark">
+            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div class="intro-sig-text">
+            <strong>Lunark Projects</strong>
+            <span>System-Driven Property Management · Est. 2012</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three strengths -->
+  <div class="strengths-grid" style="margin-top:80px;">
+    <div class="strength-item reveal reveal-delay-1">
+      <div class="strength-icon">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      </div>
+      <h3 class="strength-h3">Systems Over Individuals</h3>
+      <p class="strength-p">Operations documented in SOPs, dashboards, and playbooks — so performance is consistent regardless of who's on the team.</p>
+    </div>
+    <div class="strength-item reveal reveal-delay-2">
+      <div class="strength-icon">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <h3 class="strength-h3">Radical Transparency</h3>
+      <p class="strength-p">Real-time dashboards, monthly financial summaries, and documented vendor performance — visible to you, always.</p>
+    </div>
+    <div class="strength-item reveal reveal-delay-3">
+      <div class="strength-icon">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      </div>
+      <h3 class="strength-h3">Clients as Partners</h3>
+      <p class="strength-p">We don't manage for you — we build with you. Your goals become our metrics, and your growth is our benchmark.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== STATS ===== -->
+<section id="stats">
+  <div class="stats-bg-pattern"></div>
+  <div class="container stats-inner">
+    <div class="stats-header">
+      <div class="reveal">
+        <span class="eyebrow" style="color:rgba(255,255,255,0.5);">
+          <span style="background:rgba(255,255,255,0.4);width:28px;height:1.5px;display:block;"></span>
+          By the Numbers
+        </span>
+        <h2 class="stats-h2" style="margin-top:16px;">
+          Outcomes you can<br/><em>measure, not just feel.</em>
+        </h2>
+      </div>
+      <p class="stats-desc reveal reveal-delay-1">
+        We don't operate on vague promises or generic benchmarks. Every engagement starts with a baseline and ends with documented results — because accountability runs in both directions.
+      </p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box reveal">
+        <div class="stat-box-num">80+</div>
+        <div class="stat-box-label">Properties & Projects Managed</div>
+        <div class="stat-box-desc">Across residential, commercial, hospitality, and mixed-use</div>
+      </div>
+      <div class="stat-box reveal reveal-delay-1">
+        <div class="stat-box-num">30%</div>
+        <div class="stat-box-label">Avg. Maintenance Cost Reduction</div>
+        <div class="stat-box-desc">Within the first 12 months of engagement</div>
+      </div>
+      <div class="stat-box reveal reveal-delay-2">
+        <div class="stat-box-num">94%</div>
+        <div class="stat-box-label">Client Retention Rate</div>
+        <div class="stat-box-desc">Long-term partnerships built on consistent results</div>
+      </div>
+      <div class="stat-box reveal reveal-delay-3">
+        <div class="stat-box-num">48h</div>
+        <div class="stat-box-label">Average Issue Resolution Time</div>
+        <div class="stat-box-desc">Against an industry average of 7–10 days</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SERVICES ===== -->
+<section id="services">
+  <div class="container">
+    <div class="services-header">
+      <div class="reveal">
+        <span class="eyebrow">Four Pillars</span>
+        <h2 class="services-h2" style="margin-top:16px;">
+          Services built for<br/><em>scale and structure.</em>
+        </h2>
+      </div>
+      <p class="services-desc reveal reveal-delay-1">
+        Four integrated pillars that cover every dimension of property and operations management. Each designed to work standalone or as part of a complete engagement.
+      </p>
+    </div>
+  </div>
+
+  <div class="services-grid">
+
+    <!-- Service 1 -->
+    <div class="service-card reveal">
+      <span class="service-card-num">01</span>
+      <div class="service-card-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      <div class="service-card-tag">Pillar 01</div>
+      <h3 class="service-card-title">Operations Management</h3>
+      <div class="service-divider"></div>
+      <div class="service-section">
+        <div class="service-section-label">What It Is</div>
+        <p class="service-section-text">Day-to-day property operations managed through documented SOPs, preventive maintenance calendars, and structured escalation protocols — not ad-hoc decisions.</p>
+      </div>
+      <div class="service-section">
+        <div class="service-section-label">How It Works</div>
+        <p class="service-section-text">We audit your existing operations, build a structured workflow, assign ownership at every level, and implement a compliance cadence that keeps the system running independently.</p>
+      </div>
+      <div class="service-outcome">
+        <span class="service-outcome-icon">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+        <span class="service-outcome-text">Properties that run consistently — regardless of staff turnover or management changes.</span>
+      </div>
+    </div>
+
+    <!-- Service 2 -->
+    <div class="service-card reveal reveal-delay-1">
+      <span class="service-card-num">02</span>
+      <div class="service-card-icon">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      </div>
+      <div class="service-card-tag">Pillar 02</div>
+      <h3 class="service-card-title">Vendor & Infrastructure Coordination</h3>
+      <div class="service-divider"></div>
+      <div class="service-section">
+        <div class="service-section-label">What It Is</div>
+        <p class="service-section-text">Structured oversight of all external vendors — from STP/WTP and electrical to plumbing and housekeeping — with documented KPIs and accountability frameworks at every level.</p>
+      </div>
+      <div class="service-section">
+        <div class="service-section-label">How It Works</div>
+        <p class="service-section-text">We build vendor scorecards, conduct performance reviews, manage procurement cycles, and maintain documented service agreements — giving you full leverage over every contract.</p>
+      </div>
+      <div class="service-outcome">
+        <span class="service-outcome-icon">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+        <span class="service-outcome-text">Vendors who perform to contract — and a clear process for those who don't.</span>
+      </div>
+    </div>
+
+    <!-- Service 3 -->
+    <div class="service-card reveal">
+      <span class="service-card-num">03</span>
+      <div class="service-card-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      </div>
+      <div class="service-card-tag">Pillar 03</div>
+      <h3 class="service-card-title">Financial Oversight & Transparency</h3>
+      <div class="service-divider"></div>
+      <div class="service-section">
+        <div class="service-section-label">What It Is</div>
+        <p class="service-section-text">End-to-end financial management with monthly reports, live budget dashboards, spend categorisation, and audit-ready documentation — so you always know where every rupee goes.</p>
+      </div>
+      <div class="service-section">
+        <div class="service-section-label">How It Works</div>
+        <p class="service-section-text">We implement budget frameworks, establish approval workflows, track variance from plan, and deliver structured monthly financial packs aligned to your reporting requirements.</p>
+      </div>
+      <div class="service-outcome">
+        <span class="service-outcome-icon">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+        <span class="service-outcome-text">Zero ambiguity in financial performance — budgets that are tracked, not guessed.</span>
+      </div>
+    </div>
+
+    <!-- Service 4 -->
+    <div class="service-card reveal reveal-delay-1">
+      <span class="service-card-num">04</span>
+      <div class="service-card-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/><path d="M15.54 8.46a5 5 0 010 7.07M8.46 8.46a5 5 0 000 7.07"/></svg>
+      </div>
+      <div class="service-card-tag">Pillar 04</div>
+      <h3 class="service-card-title">System Design & Process Optimisation</h3>
+      <div class="service-divider"></div>
+      <div class="service-section">
+        <div class="service-section-label">What It Is</div>
+        <p class="service-section-text">We design and build the operational backbone of your property — SOPs, compliance playbooks, escalation matrices, and digital workflow systems that embed best practices permanently.</p>
+      </div>
+      <div class="service-section">
+        <div class="service-section-label">How It Works</div>
+        <p class="service-section-text">We conduct a full operational audit, map current workflows, identify inefficiencies, design the improved system, train your team, and install monitoring mechanisms that flag deviations automatically.</p>
+      </div>
+      <div class="service-outcome">
+        <span class="service-outcome-icon">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+        <span class="service-outcome-text">An operation that improves itself — built to scale without proportional cost increases.</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ===== CASE STUDIES ===== -->
+<section id="cases">
+  <div class="container">
+    <div class="cases-header">
+      <div class="reveal">
+        <span class="eyebrow" style="color:rgba(255,255,255,0.4);"><span style="background:rgba(255,255,255,0.3);width:28px;height:1.5px;display:block;"></span>Case Studies</span>
+        <h2 class="cases-h2" style="margin-top:16px;">
+          Real problems.<br/><em>Real outcomes.</em>
+        </h2>
+      </div>
+      <p class="cases-sub reveal reveal-delay-1">Three engagements. Three different challenges. One consistent outcome: operations that work.</p>
+    </div>
+
+    <div class="cases-grid">
+
+      <div class="case-card reveal">
+        <div class="case-img-wrap">
+          <img class="case-img" src="https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&q=75" alt="Residential Complex" />
+          <span class="case-img-label">Residential</span>
+        </div>
+        <div class="case-body">
+          <div class="case-client">Prestige Group · Pune</div>
+          <h3 class="case-title">Eliminating Operational Chaos in a 400-Unit Residential Complex</h3>
+          <div class="case-flow">
+            <div class="case-flow-item">
+              <div class="case-flow-label">Problem</div>
+              <div class="case-flow-text">No documented SOPs, high vendor attrition, and 12-day average issue resolution time creating resident dissatisfaction.</div>
+            </div>
+            <div class="case-flow-item">
+              <div class="case-flow-label">Solution</div>
+              <div class="case-flow-text">Full operational audit, SOP implementation, vendor scorecard framework, and a live maintenance dashboard installed within 60 days.</div>
+            </div>
+            <div class="case-flow-item">
+              <div class="case-flow-label">Result</div>
+              <div class="case-flow-text">Issue resolution dropped to 48 hours. Vendor costs reduced by 28%. Resident satisfaction scores improved 41% in 6 months.</div>
+            </div>
+          </div>
+          <div class="case-result">
+            <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            28% reduction in vendor costs · 41% improvement in satisfaction scores
+          </div>
+        </div>
+      </div>
+
+      <div class="case-card reveal reveal-delay-1">
+        <div class="case-img-wrap">
+          <img class="case-img" src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&q=75" alt="Commercial Facility" />
+          <span class="case-img-label">Commercial</span>
+        </div>
+        <div class="case-body">
+          <div class="case-client">Corporate HQ · Mumbai</div>
+          <h3 class="case-title">Restructuring Facility Operations for a 200,000 sqft Corporate Campus</h3>
+          <div class="case-flow">
+            <div class="case-flow-item">
+              <div class="case-flow-label">Problem</div>
+              <div class="case-flow-text">Fragmented vendor relationships, no central budget visibility, and escalating O&M costs with no clear accountability structure.</div>
+            </div>
+            <div class="case-flow-item">
+              <div class="case-flow-label">Solution</div>
+              <div class="case-flow-text">Unified vendor management system, financial reporting dashboard, and a cross-functional operations protocol deployed within 45 days.</div>
+            </div>
+            <div class="case-flow-item">
+              <div class="case-flow-label">Result</div>
+              <div class="case-flow-text">O&M budget variance dropped from 22% to under 4%. Full financial visibility achieved. Team headcount optimised by 18%.</div>
+            </div>
+          </div>
+          <div class="case-result">
+            <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            Budget variance from 22% → under 4% · 18% headcount optimisation
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Testimonials -->
+    <div class="testimonials-row" style="margin-top:2px;">
+      <div class="testi-box reveal">
+        <div class="testi-stars">★★★★★</div>
+        <div class="testi-quote-mark">"</div>
+        <p class="testi-body">Lunark didn't just manage our property — they rebuilt how it operates. For the first time in years, I'm not firefighting. The system does that for me.</p>
+        <div class="testi-divider"></div>
+        <div class="testi-name">Rajesh Mehta</div>
+        <div class="testi-role">General Manager, Operations — Prestige Townships</div>
+      </div>
+      <div class="testi-box reveal reveal-delay-1">
+        <div class="testi-stars">★★★★★</div>
+        <div class="testi-quote-mark">"</div>
+        <p class="testi-body">What I appreciate most is that everything is documented. Every decision, every vendor interaction, every rupee. That kind of transparency is rare in this industry.</p>
+        <div class="testi-divider"></div>
+        <div class="testi-name">Ananya Krishnamurthy</div>
+        <div class="testi-role">VP Facilities — Oberoi Hospitality Group</div>
+      </div>
+      <div class="testi-box reveal reveal-delay-2">
+        <div class="testi-stars">★★★★★</div>
+        <div class="testi-quote-mark">"</div>
+        <p class="testi-body">They treat you like a partner, not a client. The systems they've built for us will outlast any individual — that's the real value of what Lunark delivers.</p>
+        <div class="testi-divider"></div>
+        <div class="testi-name">Siddharth Nair</div>
+        <div class="testi-role">Director — Horizon Real Estate Ventures</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== WHY LUNARK ===== -->
+<section id="why">
+  <div class="why-bg-num">L</div>
+  <div class="container">
+    <div class="why-grid">
+
+      <div class="why-left reveal">
+        <span class="eyebrow">Why Lunark</span>
+        <h2 class="why-h2">
+          We solve the problem<br/><em>behind</em> the problem.
+        </h2>
+        <p class="why-lead">
+          Most management issues aren't about effort — they're about structure. We build the structure that makes effort count, and ensures results don't walk out the door with the next hire.
+        </p>
+        <div class="why-badge">
+          <div class="why-badge-num">94%</div>
+          <div class="why-badge-text">Client<br/>Retention Rate</div>
+        </div>
+      </div>
+
+      <div class="why-right">
+
+        <div class="why-item reveal">
+          <div class="why-item-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          </div>
+          <div class="why-item-body">
+            <h4 class="why-item-title">We Solve Present & Future Problems</h4>
+            <p class="why-item-p">We don't just fix what's broken — we build systems that prevent the next five problems from occurring. Every engagement is designed for longevity, not just immediate relief.</p>
+          </div>
+        </div>
+
+        <div class="why-item reveal reveal-delay-1">
+          <div class="why-item-icon">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          </div>
+          <div class="why-item-body">
+            <h4 class="why-item-title">Systems, Not People-Dependent</h4>
+            <p class="why-item-p">When a key team member leaves, most management operations collapse. Our systems are documented, transferable, and independently operational — so your property never misses a beat.</p>
+          </div>
+        </div>
+
+        <div class="why-item reveal reveal-delay-2">
+          <div class="why-item-icon">
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+          </div>
+          <div class="why-item-body">
+            <h4 class="why-item-title">We Treat Clients Like Partners</h4>
+            <p class="why-item-p">Your business growth is our growth. We listen deeply, align to your goals, and measure ourselves on the metrics that matter to you — not just the ones that look good in a report.</p>
+          </div>
+        </div>
+
+        <div class="why-item reveal reveal-delay-3">
+          <div class="why-item-icon">
+            <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <div class="why-item-body">
+            <h4 class="why-item-title">Confidence Through Data</h4>
+            <p class="why-item-p">Real-time dashboards. Monthly reports. Vendor performance scores. Financial variance tracking. You'll always know exactly what's happening — and why.</p>
+          </div>
+        </div>
+
+        <div class="why-item reveal reveal-delay-4">
+          <div class="why-item-icon">
+            <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+          </div>
+          <div class="why-item-body">
+            <h4 class="why-item-title">Cross-Sector Depth</h4>
+            <p class="why-item-p">Our experience spans residential, hospitality, aviation, and corporate facilities. That breadth means we bring proven patterns from adjacent industries — not just standard playbooks.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== OUR STORY ===== -->
+<section id="story">
+  <div class="container">
+    <div class="story-grid">
+
+      <div class="story-left reveal">
+        <span class="eyebrow">Our Story</span>
+        <h2 class="story-h2">
+          Built on the<br/><em>ground, not<br/>a boardroom.</em>
+        </h2>
+        <div class="story-img-wrap">
+          <img class="story-img" src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=700&q=75" alt="Operations on the ground" />
+          <div class="story-img-tag">
+            <strong>2012</strong>
+            <span>Year Founded</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="story-right reveal reveal-delay-1">
+        <p class="story-text">
+          Lunark Projects wasn't created in a boardroom — it was built on the ground, inside real buildings, solving real problems.
+        </p>
+        <p class="story-text">
+          After managing complex residential operations single-handedly, one thing became clear: <strong>most property management systems are broken</strong> — unstructured, reactive, and dependent on individuals rather than systems.
+        </p>
+        <p class="story-text">
+          Lunark Projects was born to fix that.
+        </p>
+        <p class="story-text">
+          We don't just manage properties — we <strong>engineer systems, enforce accountability</strong>, and bring operational discipline into environments where chaos is often the norm. Every tool we use, every framework we build, every report we deliver is designed to give you certainty — not just service.
+        </p>
+        <p class="story-text">
+          Today, Lunark operates across five sectors, with a team that believes management should create <strong>lasting infrastructure</strong>, not dependence on the manager.
+        </p>
+
+        <div class="story-vision reveal reveal-delay-2">
+          <div class="story-vision-label">Our Vision</div>
+          <p class="story-vision-text">
+            To build a new standard in property management — where systems replace guesswork, data drives decisions, and every operation runs with precision, consistency, and control.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section id="cta">
+  <div class="cta-pattern"></div>
+  <div class="container">
+    <div class="cta-inner">
+
+      <div class="cta-left reveal">
+        <span class="eyebrow" style="color:rgba(255,255,255,0.4);"><span style="background:rgba(255,255,255,0.35);width:28px;height:1.5px;display:block;"></span>Get in Touch</span>
+        <h2 class="cta-h2">
+          Ready to build<br/><em>a better system?</em>
+        </h2>
+        <p class="cta-p">
+          Whether you're dealing with operational chaos, financial opacity, or a vendor problem — we can help. Start a conversation and let's find out where we can make the biggest difference.
+        </p>
+        <div class="cta-contact-list">
+          <div class="cta-contact-item">
+            <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Mumbai, Maharashtra, India
+          </div>
+          <div class="cta-contact-item">
+            <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 014.69 9.8a19.79 19.79 0 01-3.07-8.67A2 2 0 013.6 2H6.6a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L7.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+            +91 98XXX XXXXX
+          </div>
+          <div class="cta-contact-item">
+            <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            contact@lunarkprojects.com
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-form reveal reveal-delay-1">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            <input type="text" class="form-input" placeholder="Rajesh" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            <input type="text" class="form-input" placeholder="Mehta" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-input" placeholder="you@company.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Organisation / Property</label>
+          <input type="text" class="form-input" placeholder="Company or property name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">What Are You Looking For?</label>
+          <select class="form-input">
+            <option value="">Select a service pillar...</option>
+            <option>Operations Management</option>
+            <option>Vendor & Infrastructure Coordination</option>
+            <option>Financial Oversight & Transparency</option>
+            <option>System Design & Process Optimisation</option>
+            <option>Full Engagement (All Pillars)</option>
+            <option>Not Sure — Need a Consultation</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tell Us About Your Situation</label>
+          <textarea class="form-input" rows="5" placeholder="What's the main challenge you're facing? What does success look like for you?"></textarea>
+        </div>
+        <button class="form-submit">
+          Start a Conversation
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div>
+        <div class="footer-logo">
+          <!-- Logo in white for dark footer -->
+          <svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="140" height="50" version="1.1"
+            style="shape-rendering:geometricPrecision; text-rendering:geometricPrecision; image-rendering:optimizeQuality; fill-rule:evenodd; clip-rule:evenodd"
+            viewBox="0 0 5600 2000">
+            <defs>
+              <style>.fstr{stroke:#FEFEFE;stroke-width:46.79;stroke-linecap:round;stroke-miterlimit:22.9256}.ffil0{fill:none}.ffil1{fill:#21494C}.ffil2{fill:rgba(255,255,255,0.7);fill-rule:nonzero}</style>
+              <clipPath id="fclip"><path d="M81.02 153.4l1500.55 0 0 957.98c0,412.65 -337.62,750.27 -750.27,750.27l-0.01 0c-412.65,0 -750.27,-337.62 -750.27,-750.27l0 -957.98z"/></clipPath>
+            </defs>
+            <rect class="ffil0" x="-2.47" y="7.53" width="5600" height="2000"/>
+            <path class="ffil1" d="M81.02 153.4l1500.55 0 0 957.98c0,412.65 -337.62,750.27 -750.27,750.27l-0.01 0c-412.65,0 -750.27,-337.62 -750.27,-750.27l0 -957.98z"/>
+            <g style="clip-path:url(#fclip)">
+              <polyline class="ffil0 fstr" points="9.65,1135 830.73,491.49 1652.95,1134.28"/>
+              <polygon class="ffil0 fstr" points="574.56,1033.85 574.56,1983.33 1086.3,1983.33 1088.04,1033.54 831.57,832.42"/>
+            </g>
+            <path class="ffil2" d="M1949.1 560.51l0.65 417.96 -90.92 0 -0.32 -417.96 90.59 0zm-41.86 417.96l0 -74.89 267.19 0.65 0.33 74.24 -267.52 0z"/>
+            <path class="ffil2" d="M2616.96 989.26c-66.5,0 -115.77,-15.8 -147.82,-47.42 -32.05,-31.61 -48.08,-78.16 -48.08,-139.64l0 -241.69 90.92 0 0 242.34c0,35.97 8.39,63.34 25.18,82.2 16.79,18.85 43.39,28.34 79.8,28.34 36.41,0 63.01,-9.49 79.69,-28.34 16.57,-18.86 24.96,-46.23 24.96,-82.2l0 -242.34 90.92 0 0 241.69c0,61.48 -15.92,108.03 -47.53,139.64 -31.83,31.62 -81.11,47.42 -148.04,47.42z"/>
+            <polygon class="ffil2" points="3107.23,560.51 3236.08,560.51 3409.09,883.63 3413.99,883.3 3410.72,715.53 3411.05,560.51 3499.35,560.51 3499.02,978.47 3375.07,978.47 3197.49,648.49 3192.59,648.81 3196.18,823.78 3195.53,978.47 3107.23,978.47"/>
+            <path class="ffil2" d="M3853.25 978.47l-92.88 0 155.02 -417.96 136.05 0 154.03 417.96 -92.88 0 -124.6 -359.74 -9.15 0 -125.59 359.74zm242.67 -106.29l-226.32 0 0 -71.29 226.32 0 0 71.29z"/>
+            <path class="ffil2" d="M4847.17 978.47l-95.17 0 -10.46 -71.95c-2.62,-16.57 -6.54,-30.2 -11.77,-41.1 -5.24,-10.79 -13.09,-18.86 -23.66,-24.2 -10.58,-5.34 -25.29,-7.96 -44.04,-7.96l-133.11 -0.32 0 -68.68 143.57 -0.33c26.17,0 45.03,-5.56 56.58,-16.9 11.56,-11.22 17.33,-26.81 17.33,-46.87l0 -5.56c0,-20.06 -5.66,-35.43 -17.11,-46.11 -11.45,-10.69 -30.42,-16.03 -56.8,-16.03l-143.89 0 0 -71.95 155.34 0c53.42,0 92.33,10.14 116.97,30.2 24.42,20.28 36.74,48.95 36.74,86.23l0 6.54c0,28.34 -7.41,50.58 -22.02,66.83 -14.83,16.35 -37.72,26.05 -68.9,29.32l0 12.43 -26.16 -12.43c26.6,1.53 47.2,6.76 61.81,15.7 14.61,8.94 25.51,21.47 32.92,37.39 7.2,16.02 12.97,35.97 17.12,59.74l14.71 86.01zm-291.39 0l-89.28 0 0 -417.96 88.95 0 0 229.91 0.33 33.03 0 155.02z"/>
+            <path class="ffil2" d="M5514.05 978.47l-111.52 0 -158.62 -183.8 -39.57 0 0 -59.52 39.9 0 156.98 -174.64 107.92 0 -190.99 210.94 -0.33 -20.6 196.23 227.62zm-301.86 0l-90.59 0 0 -417.96 90.59 0 0 417.96z"/>
+            <path class="ffil2" d="M2570.74 1374.42l-82.99 0 0 -42.45 80.7 0c15.42,0 26.71,-3.32 33.78,-9.95 7.08,-6.62 10.58,-16.19 10.58,-28.68l0 -8.41c0,-12.75 -3.5,-22.44 -10.51,-29 -7.02,-6.51 -18.23,-9.82 -33.66,-9.82l-81.27 0 0 -42.26 83.37 0c32.77,0 56.86,7.01 72.29,21.04 15.42,14.02 23.13,33.78 23.13,59.27l0 9.95c0,25.37 -7.71,45.12 -23.13,59.15 -15.43,14.08 -39.52,21.16 -72.29,21.16zm-67.88 73.81l-52.2 0 0 -244.38 52.2 0 0 140.55 0 22.94 0 80.89z"/>
+            <path class="ffil2" d="M3850.08 1448.23l-52.01 0 -0.19 -244.38 51.82 0 0.38 244.38zm144.37 0l-188.54 0 0.19 -42.83 188.54 -0.19 -0.19 43.02zm-5.73 -103.26l-162.16 0 0 -41.49 162.16 0 0 41.49zm3.63 -98.29l-186.44 0 0 -42.83 186.44 0 0 42.83z"/>
+            <path class="ffil2" d="M4581.63 1448.23l-52.97 0 0 -230.61 53.16 0.38 -0.19 230.23zm85.1 -201.55l-223.35 0.39 0.38 -43.22 222.97 0 0 42.83z"/>
+          </svg>
+        </div>
+        <p class="footer-brand-text">
+          System-driven property management built on accountability, transparency, and long-term operational discipline. Serving clients across five sectors since 2012.
+        </p>
+        <div class="footer-socials">
+          <a href="#" class="footer-social">in</a>
+          <a href="#" class="footer-social">tw</a>
+          <a href="#" class="footer-social">ig</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Services</div>
+        <ul class="footer-col-links">
+          <li><a href="#services">Operations Management</a></li>
+          <li><a href="#services">Vendor Coordination</a></li>
+          <li><a href="#services">Financial Oversight</a></li>
+          <li><a href="#services">System Design</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Company</div>
+        <ul class="footer-col-links">
+          <li><a href="#intro">About Us</a></li>
+          <li><a href="#story">Our Story</a></li>
+          <li><a href="#cases">Case Studies</a></li>
+          <li><a href="#why">Why Lunark</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Contact</div>
+        <ul class="footer-col-links">
+          <li><a href="#">Mumbai, India</a></li>
+          <li><a href="#">+91 98XXX XXXXX</a></li>
+          <li><a href="#">contact@lunarkprojects.com</a></li>
+          <li><a href="#cta">Start a Conversation</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2026 Lunark Projects Pvt. Ltd. All rights reserved.</span>
+      <span>Privacy Policy · Terms of Service</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Navbar scroll
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 60);
+  }, { passive: true });
+
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+  revealEls.forEach(el => revealObs.observe(el));
+</script>
+
+</body>
+</html>
